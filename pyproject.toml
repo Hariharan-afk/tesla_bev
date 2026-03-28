@@ -1,0 +1,36 @@
+[project]
+name = "tesla-bev-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "black>=26.3.1",
+    "ipykernel>=7.2.0",
+    "isort>=8.0.1",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.10.8",
+    "numpy>=2.4.3",
+    "nuscenes-devkit>=1.1.9",
+    "opencv-python>=4.13.0.92",
+    "pandas>=3.0.1",
+    "pillow>=12.1.1",
+    "pytest>=9.0.2",
+    "pyyaml>=6.0.3",
+    "ruff>=0.15.8",
+    "torch>=2.11.0",
+    "torchaudio>=2.11.0",
+    "torchvision>=0.26.0",
+    "tqdm>=4.67.3",
+    "wandb>=0.25.1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-gpu"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-gpu" }
+torchvision = { index = "pytorch-gpu" }
+torchaudio = { index = "pytorch-gpu" }
