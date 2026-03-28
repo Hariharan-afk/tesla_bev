@@ -13,6 +13,7 @@ sys.path.append(str(SRC_ROOT))
 from tesla_bev.datasets.nuscenes_dataset import NuScenesMiniDataset
 from tesla_bev.datasets.dataloader import build_dataloader
 from tesla_bev.models.dummy_multicam_model import DummyMultiCamRegressor
+from tesla_bev.utils.config import load_yaml_config
 
 
 def run_epoch(model, dataloader, optimizer, device, train: bool):
@@ -46,46 +47,52 @@ def run_epoch(model, dataloader, optimizer, device, train: bool):
 
 
 def main():
+    config = load_yaml_config("configs/experiment/smoke_test.yaml")
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
+    dataset_cfg = config["dataset"]
+    train_cfg = config["train"]
+    model_cfg = config["model"]
+    output_cfg = config["output"]
+
     dataset = NuScenesMiniDataset(
-        manifest_path="data/processed/nuscenes_mini_manifest.json",
-        dataroot="data/raw/nuscenes",
-        image_size=(256, 256),
-        return_images=True,
+        manifest_path=dataset_cfg["manifest_path"],
+        dataroot=dataset_cfg["dataroot"],
+        image_size=tuple(dataset_cfg["image_size"]),
+        return_images=dataset_cfg["return_images"],
     )
 
-    # Small subsets for a fast smoke test
-    train_indices = list(range(0, 64))
-    val_indices = list(range(64, 80))
+    train_indices = list(range(train_cfg["train_indices_start"], train_cfg["train_indices_end"]))
+    val_indices = list(range(train_cfg["val_indices_start"], train_cfg["val_indices_end"]))
 
     train_dataset = Subset(dataset, train_indices)
     val_dataset = Subset(dataset, val_indices)
 
     train_loader = build_dataloader(
         dataset=train_dataset,
-        batch_size=4,
-        shuffle=True,
-        num_workers=0,
+        batch_size=train_cfg["batch_size"],
+        shuffle=train_cfg["shuffle_train"],
+        num_workers=train_cfg["num_workers"],
     )
 
     val_loader = build_dataloader(
         dataset=val_dataset,
-        batch_size=4,
-        shuffle=False,
-        num_workers=0,
+        batch_size=train_cfg["batch_size"],
+        shuffle=train_cfg["shuffle_val"],
+        num_workers=train_cfg["num_workers"],
     )
 
-    model = DummyMultiCamRegressor(feat_dim=64).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    model = DummyMultiCamRegressor(feat_dim=model_cfg["feat_dim"]).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=train_cfg["learning_rate"])
 
-    checkpoint_dir = Path("checkpoints")
+    checkpoint_dir = Path(output_cfg["checkpoint_dir"])
     checkpoint_dir.mkdir(exist_ok=True)
-    best_ckpt_path = checkpoint_dir / "dummy_smoke_test.pt"
+    best_ckpt_path = checkpoint_dir / output_cfg["checkpoint_name"]
 
     best_val_loss = float("inf")
-    num_epochs = 3
+    num_epochs = train_cfg["num_epochs"]
 
     for epoch in range(1, num_epochs + 1):
         start_time = time.time()
@@ -110,6 +117,7 @@ def main():
                     "model_state_dict": model.state_dict(),
                     "optimizer_state_dict": optimizer.state_dict(),
                     "val_loss": val_loss,
+                    "config": config,
                 },
                 best_ckpt_path,
             )

@@ -1,0 +1,24 @@
+dataset:
+  manifest_path: data/processed/nuscenes_mini_manifest.json
+  dataroot: data/raw/nuscenes
+  image_size: [256, 256]
+  return_images: true
+
+train:
+  train_indices_start: 0
+  train_indices_end: 64
+  val_indices_start: 64
+  val_indices_end: 80
+  batch_size: 4
+  shuffle_train: true
+  shuffle_val: false
+  num_workers: 0
+  learning_rate: 0.001
+  num_epochs: 3
+
+model:
+  feat_dim: 64
+
+output:
+  checkpoint_dir: checkpoints
+  checkpoint_name: dummy_smoke_test.pt
